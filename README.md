@@ -2,16 +2,16 @@
 
 ## 作品亮点
 
-![](image\图片1.png)
+![](image/图片1.png)
 
 基于变核卷积与双通道注意力机制设计的模型结构
 
-![](image\图片2.png)
+![](image/图片2.png)
 
 模型训练效果
 
-![](image\图片3.png)
+![](image/图片3.png)
 
 前端界面
 
-![](image\图片4.png)
+![](image/图片4.png)
