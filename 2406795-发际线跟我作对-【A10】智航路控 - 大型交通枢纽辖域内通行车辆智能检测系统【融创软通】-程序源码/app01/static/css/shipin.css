@@ -1,0 +1,44 @@
+body {
+    font-family: Arial, sans-serif;
+    margin: 20px;
+    background-color: #f9f9f9;
+}
+
+h1 {
+    text-align: center;
+    color: #333;
+}
+
+.container {
+    width: 90%;
+    margin: 0 auto;
+}
+
+.upload-section {
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+.upload-section input, .upload-section button {
+    margin: 5px;
+    padding: 10px;
+    font-size: 16px;
+}
+
+.video-section {
+    display: flex;
+    justify-content: space-around;
+    flex-wrap: wrap;
+}
+
+.video-box {
+    width: 45%;
+    margin-bottom: 20px;
+    text-align: center;
+}
+
+video {
+    width: 100%;
+    max-height: 400px;
+    background-color: #000;
+}

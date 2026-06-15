@@ -1,0 +1,312 @@
+孝严 2025/3/23 18:22:57
+走了
+
+孝严 2025/3/23 18:22:58
+拜拜
+
+孝严 2025/3/23 18:23:02
+买的快递
+
+Sakura 2025/3/23 18:25:36
+你上学了？
+
+Sakura 2025/3/23 18:25:41
+你买的啥啊
+
+孝严 2025/3/23 18:25:57
+
+
+Sakura 2025/3/23 18:52:20
+你要上学了吗
+
+孝严 2025/3/23 19:27:35
+是d
+
+Sakura 2025/3/23 19:27:41
+啊
+
+Sakura 2025/3/23 19:27:47
+你才休息了两天吧
+
+孝严 2025/3/23 19:27:59
+
+
+Sakura 2025/3/23 19:28:07
+？
+
+Sakura 2025/3/23 19:28:12
+你叫我叫什么啊
+
+Sakura 2025/3/23 19:28:14
+？
+
+孝严 2025/3/23 19:28:21
+那不是我本人
+
+Sakura 2025/3/23 19:28:26
+？
+
+孝严 2025/3/23 19:28:30
+跟我说话声音很像的人
+
+Sakura 2025/3/23 19:28:35
+。
+
+Sakura 2025/3/23 19:28:37
+滚蛋
+
+Sakura 19:02:23
+<style>
+    /* 按钮样式美化 */
+    .control-panel button {
+      background-color: #007BFF;
+      border: none;
+      color: white;
+      padding: 10px 20px;
+      margin: 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+      transition: background-color 0.3s ease;
+    }
+    .control-panel button:hover {
+      background-color: #0056b3;
+    }
+    .control-panel {
+      margin: 10px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      background-color: #f7f7f7;
+      border-radius: 4px;
+    }
+    /* 地图容器样式 */
+    .container {
+      position: relative;
+      display: inline-block;
+      border: 2px solid #ddd;
+      border-radius: 4px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      overflow: hidden;
+    }
+    #mapImage {
+      display: block;
+      max-width: 100%;
+    }
+    #overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      /* 其他子元素将单独开启 pointer-events */
+      pointer-events: none;
+    }
+    /* 原有元素样式 */
+    .node {
+      width: 16px;
+      height: 16px;
+      background: #4CAF50;
+      border-radius: 3px;
+      position: absolute;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: all 0.3s;
+      pointer-events: auto;
+    }
+    .node.selected {
+      border-color: #FF5722;
+      transform: scale(1.2);
+    }
+    .entrance {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: red;
+      border-radius: 50%;
+      cursor: pointer;
+    //  pointer-events: auto;
+    }
+    .entrance.selected {
+      border-color: #008000;
+      transform: scale(1.2);
+    }
+    .endpoint {
+      position: absolute;
+      width: 20px;
+      height: 20px;
+      background: orange;
+      border-radius: 50%;
+      cursor: pointer;
+   //   pointer-events: auto;
+    }
+    .road {
+      position: absolute;
+      height: 3px;
+      /* 默认颜色，后续会根据拥堵改变 */
+      background: blue;
+      transform-origin: 0 0;
+      cursor: pointer;
+    //  pointer-events: auto;
+    }
+
+    .road-form-overlay,
+    .camera-form-overlay,
+    .global-menu-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+    }
+    .road-form,
+    .camera-form {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.2);
+      min-width: 300px;
+    }
+    .form-group {
+      margin: 10px 0;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+    }
+    .form-group input,
+    .form-group textarea {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    /* 信息标签样式 */
+    .info-label {
+      position: absolute;
+      background-color: rgba(255,255,255,0.9);
+      border: 1px solid #ccc;
+      padding: 4px 6px;
+      border-radius: 4px;
+      font-size: 12px;
+      pointer-events: none;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+      white-space: nowrap;
+    }
+    @keyframes flash {
+      0% { opacity: 1; }
+      50% { opacity: 0.5; }
+      100% { opacity: 1; }
+    }
+    .optimal-path {
+      background-color: red !important;
+      height: 6px;
+      animation: flash 1s infinite;
+    }
+    /* 自定义菜单样式 */
+    .custom-menu {
+      position: absolute;
+      background-color: #fff;
+      border: 1px solid #ccc;
+      padding: 5px;
+      box-shadow: 2px 2px 6px rgba(0,0,0,0.2);
+      z-index: 2000;
+    }
+    .custom-menu div {
+      padding: 5px;
+      cursor: pointer;
+    }
+    .custom-menu div:hover {
+      background-color: #eee;
+    }
+
+
+    .file-input-container {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.file-input-container input[type="file"] {
+  display: none;  /* 隐藏原生文件上传按钮 */
+}
+
+/* 自定义上传按钮样式 */
+.file-input-container .custom-file-upload {
+  display: inline-block;
+  padding: 10px 20px;
+  background-color: #4CAF50; /* 绿色背景 */
+  color: white;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.3s ease;
+}
+
+.file-input-container .custom-file-upload:hover {
+  background-color: #45a049; /* 鼠标悬停时改变背景色 */
+}
+
+/* 标签与文件选择框对齐 */
+label {
+  font-weight: bold;
+  margin-bottom: 5px;
+  display: block;
+}
+
+/* 响应式：小屏幕设备时的调整 */
+@media (max-width: 600px) {
+  .file-input-container .custom-file-upload {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+}
+//
+
+
+.file-input-container {
+  position: relative;
+  display: inline-block;
+  width: 100%;
+}
+
+.file-input-container input[type="file"] {
+  display: none;  /* 隐藏原生文件上传按钮 */
+}
+
+/* 自定义上传按钮样式 */
+.file-input-container .custom-file-upload {
+  display: inline-block;
+  padding: 10px 20px;
+  background-color: #4CAF50; /* 绿色背景 */
+  color: white;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background-color 0.3s ease;
+}
+
+.file-input-container .custom-file-upload:hover {
+  background-color: #45a049; /* 鼠标悬停时改变背景色 */
+}
+
+/* 标签与文件选择框对齐 */
+label {
+  font-weight: bold;
+  margin-bottom: 5px;
+  display: block;
+}
+
+/* 响应式：小屏幕设备时的调整 */
+@media (max-width: 600px) {
+  .file-input-container .custom-file-upload {
+    padding: 8px 16px;
+    font-size: 13px;
+  }
+}
+  </style>
+

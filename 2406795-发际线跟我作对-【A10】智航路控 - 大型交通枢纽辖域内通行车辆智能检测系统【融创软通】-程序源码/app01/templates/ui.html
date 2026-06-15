@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智航路控 - 司机系统</title>
+    <!-- 沿用登录界面样式 -->
+    <link rel="stylesheet" href="css/style.css">
+    <!-- Leaflet地图库 -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <style>
+        /* 主界面扩展样式 */
+        .main-container {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            height: 100vh;
+        }
+
+        .sidebar {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+            width: 350px; /* 修改侧边栏宽度 */
+        }
+
+        #map-container {
+            height: 100%;
+            background: #f0f4f8;
+        }
+
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .status-bar {
+            background: #2a5d84;
+            color: white;
+            padding: 10px 20px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .sidebar {
+        width: 300px;
+        padding: 20px;
+        background-color: #f4f4f9;
+    }
+
+    .menu-group {
+        margin-bottom: 20px;
+    }
+
+    .menu-group h3 {
+        font-size: 18px;
+        margin-bottom: 10px;
+    }
+
+    .input-group label {
+        display: block;
+        margin-bottom: 5px;
+        font-size: 14px;
+    }
+
+    .menu-input {
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 15px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+        font-size: 14px;
+    }
+
+    .menu-btn {
+        width: 100%;
+        padding: 8px;
+        background-color: #4CAF50;
+        border: none;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        border-radius: 5px;
+        transition: background-color 0.3s ease;
+        margin-bottom: 10px; /* 给每个按钮添加间隙 */
+    }
+
+    .menu-btn:hover {
+        background-color: #45a049;
+    }
+
+    .primary-btn {
+        background-color: #007BFF;
+    }
+
+    .primary-btn:hover {
+        background-color: #0056b3;
+    }
+
+    .button-group {
+        margin-top: 15px;
+    }
+    </style>
+</head>
+<body>
+    <div class="status-bar">
+        <div class="user-info">
+            <i class="fas fa-user"></i>
+            <span>当前用户：driver</span>
+        </div>
+        <div class="system-time" id="clock"></div>
+        <a href="login.html" class="logout-btn">
+            <i class="fas fa-sign-out-alt"></i>
+            退出登录
+        </a>
+    </div>
+
+    <div class="main-container">
+        <!-- 侧边栏 -->
+        <div class="sidebar">
+            <div class="menu-group">
+                <h3><i class="fas fa-map-marked-alt"></i> 地图操作</h3>
+                <button class="menu-btn " onclick="locateUser()">
+                    <i class="fas fa-location-arrow"></i>
+                    获取我的位置
+                </button>
+                <button class="menu-btn" onclick="enableSelectDestination()">
+                    <i class="fa-map-marker-alt"></i>
+                    选择目的地
+                </button>
+                <button class="menu-btn" onclick="drawPath()">
+                    <i class="fas fa-route"></i>
+                    绘制路径
+                </button>
+            </div>
+
+             <div class="menu-group">
+                <h3><i class="fas fa-chart-line"></i> 预约系统</h3>
+
+                <!-- 输入框区域 -->
+                <div class="input-group">
+                    <label for="appointment-time">预约时间</label>
+                    <input type="datetime-local" id="appointment-time" class="menu-input">
+
+                    <label for="car-plate">车牌号</label>
+                    <input type="text" id="car-plate" class="menu-input" placeholder="请输入车牌号">
+
+                    <label for="car-type">车辆类型</label>
+                    <input type="text" id="car-type" class="menu-input" placeholder="请输入车辆类型">
+                </div>
+
+                <!-- 优化按钮样式 -->
+                <div class="button-group">
+                    <button class="menu-btn primary-btn" onclick="submitAppointment()">
+                    <i class="fas fa-history"></i>
+                        预约进入
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 地图容器 -->
+        <div class="map" id="map"  ></div>
+
+        <!-- 地图控制面板 -->
+        <div class="map-controls">
+            <div class="input-group">
+                <input type="text"
+                       id="search-box"
+                       placeholder="输入地址或坐标">
+                <button class="search-btn">
+                    <i class="fas fa-search"></i>
+                </button>
+            </div>
+                <div id="dest-latitude"></div>
+    <div id="dest-longitude"></div>
+    <div id="destination-info">
+            <div class="location-info" id="location-info">
+                <p>经度：<span id="longitude">-</span></p>
+                <p>纬度：<span id="latitude">-</span></p>
+                <p>精度：<span id="accuracy">-</span>米</p>
+            </div>
+        </div>
+    </div>
+        </div>
+
+    <!-- 沿用登录界面的JS库 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/js/all.min.js"></script>
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script type="text/javascript" src="http://api.map.baidu.com/api?v=2.0&ak=5ieMMexWmzB9jivTq6oCRX9j&callback"></script>
+    <!-- 引入 Toastify 的样式 -->
+<link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+
+<!-- 引入 Toastify 的脚本 -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script>
+          function show(message) {
+    Toastify({
+        text: message,
+        duration: 2000,
+        close: true,
+        gravity: "top",
+        position: "center",
+        backgroundColor: "linear-gradient(to right, #00b09b, #96c93d)",
+        style: {
+            fontSize: "18px",
+            padding: "15px",
+            minWidth: "250px"
+        }
+    }).showToast();
+}
+        let userPosition = null; // 用户位置
+        let entrances = []; // 入口数据
+        let polylines = []; // 存储线段对象
+        let destinationMarker = null; // 目的地标记
+        let isSelectingDestination = false; // 是否正在选择目的地
+        // 百度地图API功能
+        var map = new BMap.Map("map");  // 创建Map实例
+        map.centerAndZoom(new BMap.Point(114.1488, 30.6225), 18.9); // 设定武汉苏宁物流中心的坐标和缩放级别
+
+        // 添加地图类型控件
+        map.addControl(new BMap.MapTypeControl({
+            mapTypes: [
+                BMAP_NORMAL_MAP,
+                BMAP_HYBRID_MAP
+            ]
+        }));
+        var mapStyle = {
+            style: "light"
+        };
+        map.setMapStyle(mapStyle);
+        map.enableScrollWheelZoom(true);
+        // 加载入口数据
+        fetchEntrances();
+        // 实时时钟
+        function updateClock() {
+            const now = new Date();
+            document.getElementById('clock').innerHTML =
+                now.toLocaleDateString() + ' ' +
+                now.toLocaleTimeString();
+        }
+        setInterval(updateClock, 1000);
+
+        updateClock();
+
+        // 获取入口数据
+    function fetchEntrances() {
+    fetch('/load_data/')
+        .then(response => response.json())
+        .then(data => {
+            entrances = data.entrances;
+            // 在地图上显示入口
+            showEntrances();
+        })
+        .catch(error => {
+            console.error("加载入口数据失败:", error);
+            show("加载入口数据失败，请检查网络或服务器状态！");
+        });
+}
+    function showEntrances() {
+    entrances.forEach(entrance => {
+        const point = new BMap.Point(parseFloat(entrance.lng), parseFloat(entrance.lat));
+        const marker = new BMap.Marker(point);
+        marker.setLabel(new BMap.Label(entrance.name, { offset: new BMap.Size(20, -10) }));
+        map.addOverlay(marker);
+    });
+}
+
+
+        function locateUser() {
+    if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+            position => {
+                const { latitude, longitude, accuracy } = position.coords;
+                userPosition = new BMap.Point(114.127567, 30.614460);
+
+                // 更新位置信息
+                document.getElementById('latitude').textContent = latitude.toFixed(6);
+                document.getElementById('longitude').textContent = longitude.toFixed(6);
+                document.getElementById('accuracy').textContent = accuracy.toFixed(0);
+
+                // 移动地图中心
+                map.centerAndZoom(userPosition, 16);
+
+                // 添加用户标记
+                const userMarker = new BMap.Marker(userPosition);
+                map.addOverlay(userMarker);
+                userMarker.setLabel(new BMap.Label('您的位置', { offset: new BMap.Size(20, -10) }));
+            },
+            error => {
+            show('定位失败: '+error.message);
+            },
+            {
+                enableHighAccuracy: false,
+                timeout: 5000,
+                maximumAge: 0
+            }
+        );
+    } else {
+        alert("浏览器不支持地理定位功能");
+    }
+}
+
+function drawPath() {
+    if (!userPosition) {
+    show('请先获取您的位置');
+        return;
+    }
+
+    if (entrances.length === 0) {
+        show('没有加载到入口数据');
+        return;
+    }
+
+    clearPolylines();
+
+    const userPoint = new BMap.Point(userPosition.lng, userPosition.lat);
+    const entrance = entrances[0];
+    // const startLng = entrance.lng;
+    // const startLat = entrance.lat;
+    const startLng = 114.138266;
+    const startLat = 30.619122;
+    const entrancePoint = new BMap.Point(parseFloat(entrance.lng), parseFloat(entrance.lat));
+    const destLat = parseFloat(document.getElementById('dest-latitude').textContent);
+    const destLng = parseFloat(document.getElementById('dest-longitude').textContent);
+
+    const driving = new BMap.DrivingRoute(map, {
+        renderOptions: {
+            map: map,
+            autoViewport: true
+        },
+        onPolylinesSet: function(result) {
+            if (result.length > 0) {
+                polylines.push(result[0].polyline);
+            }
+        }
+    });
+
+    driving.search(userPoint, entrancePoint);
+
+    // 获取路径（异步调用后端接口）
+    fetch(`/api/get_internal_path?start_lng=${startLng}&start_lat=${startLat}&end_lng=${destLng}&end_lat=${destLat}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.path.length === 0) {
+                show('未找到可达路径');
+                return;
+            }
+            const points = data.path.map(p => new BMap.Point(p.lng, p.lat));
+            const polyline = new BMap.Polyline(points, {
+                strokeColor: "#7e92e5",
+                strokeWeight: 6,
+                strokeOpacity: 1
+            });
+            map.addOverlay(polyline);
+            polylines.push(polyline);
+            const POINT1 = points[0];
+            const liness = new BMap.Polyline([entrancePoint, POINT1], {
+                strokeColor: "#7e92e5",
+                strokeWeight: 6,
+                strokeOpacity: 1,
+            });
+            map.addOverlay(liness);
+            polylines.push(liness);
+            const lastPoint = points[points.length - 1];
+            destPoint= new BMap.Point(destLng,destLat)
+            const lastSegment = new BMap.Polyline([lastPoint, destPoint], {
+                strokeColor: "#7e92e5",
+                strokeWeight: 6,
+                strokeOpacity: 1,
+                strokeStyle: "dashed"
+            });
+            map.addOverlay(lastSegment);
+            polylines.push(lastSegment);
+        })
+        .catch(err => {
+            console.error("获取路径失败", err);
+            show('路径规划失败');
+        });
+
+}
+
+// 清除线段
+function clearPolylines() {
+    polylines.forEach(polyline => {
+        map.removeOverlay(polyline);
+    });
+    polylines = [];
+}
+
+
+ function enableSelectDestination() {
+            if (isSelectingDestination) {
+                // 如果已经在选择目的地模式，取消选择
+                map.removeEventListener("click", handleDestinationClick);
+                isSelectingDestination = false;
+                show('已取消选择目的地模式');
+                return;
+            }
+
+            // 启用选择目的地模式
+            isSelectingDestination = true;
+            map.addEventListener("click", handleDestinationClick);
+            show('请点击地图选择目的地');
+        }
+
+        function handleDestinationClick(e) {
+            const point = e.point; // 获取点击位置的坐标
+            const lng = point.lng;
+            const lat = point.lat;
+
+            // 清除之前的目的地标记
+            if (destinationMarker) {
+                map.removeOverlay(destinationMarker);
+            }
+
+
+            // 创建新的标记
+            destinationMarker = new BMap.Marker(point);
+            destinationMarker.setLabel(new BMap.Label('目的地', { offset: new BMap.Size(20, -10) }));
+            map.addOverlay(destinationMarker);
+
+            // 更新UI显示
+            document.getElementById('dest-longitude').textContent = lng.toFixed(6);
+            document.getElementById('dest-latitude').textContent = lat.toFixed(6);
+            document.getElementById('destination-info').classList.add('active');
+
+            // 取消选择模式
+            map.removeEventListener("click", handleDestinationClick);
+            isSelectingDestination = false;
+        }
+
+
+    function getColorByCongestion(congestion) {
+    var c = parseFloat(congestion);
+    if (c == 1||c==0) {
+        return "green";  // 畅通
+    } else if (c == 2) {
+        return "yellow"; // 轻度拥堵
+    } else if (c == 3) {
+        return "orange"; // 中度拥堵
+    } else {
+        return "red";    // 严重拥堵
+    }
+}
+        window.addEventListener('load', function() {
+
+            let mapData = {
+				nodes: [],
+				roads: [],
+				endpoints: [],
+				Entrances:[],
+				Ends:[],
+			};
+            fetch('/load_data/')
+                .then(response => response.json())
+                .then(data => {
+                  //   show('已更新系统最新数据');
+
+                    mapData.roads = [];;
+                    mapData.roads = [];;
+                    mapData.Entrances = [];
+                    mapData.Ends = [];
+                    const nodeMap = new Map();
+                    // 加载道路信息
+                    data.roads.forEach(roadData => {
+                        // 创建起点和终点的百度地图点
+                        var startPoint = new BMap.Point(roadData.startPoint_lng, roadData.startPoint_lat);
+                        var endPoint = new BMap.Point(roadData.endPoint_lng, roadData.endPoint_lat);
+                        // 根据拥堵程度设置颜色
+                        var color = getColorByCongestion(roadData.Congestion);
+                        // 创建道路的折线
+                        var polyline = new BMap.Polyline([startPoint, endPoint], {
+                            strokeColor: color,
+                            strokeWeight: 5,
+                            strokeOpacity: 0.7
+                        });
+                        // 添加覆盖物到地图
+                        map.addOverlay(polyline);
+        let startKey = `${roadData.startPoint_lng},${roadData.startPoint_lat}`;
+        let endKey = `${roadData.endPoint_lng},${roadData.endPoint_lat}`;
+                        let startNode = nodeMap.get(startKey);
+            if (!startNode) {
+            const node1Id = Date.now();
+            const startMarker = new BMap.Marker(startPoint);
+            startMarker.id=node1Id;
+            startNode = {
+                id: node1Id,  // 生成唯一 ID
+                lat: roadData.startPoint_lat,
+                lng: roadData.startPoint_lng,
+                marker: startMarker
+            };
+            nodeMap.set(startKey, startNode); // 记录节点
+            mapData.nodes.push(startNode);
+            map.addOverlay(startMarker);
+
+        }
+            let endNode = nodeMap.get(endKey);
+        if (!endNode) {
+            const endMarker = new BMap.Marker(endPoint);
+            const node2Id = Date.now();
+            endMarker.id=node2Id;
+            endNode = {
+                id: Date.now(),
+                lat: roadData.endPoint_lat,
+                lng: roadData.endPoint_lng,
+                marker: endMarker
+            };
+            nodeMap.set(endKey, endNode);
+            mapData.nodes.push(endNode);
+            map.addOverlay(endMarker);
+
+        }
+                        // 构造符合前端要求的道路对象
+                        var road = {
+                            id: roadData.id,
+                            roadName: roadData.roadName,
+                            roadLength: roadData.roadLength,
+                            Congestion: roadData.Congestion,
+                            startPoint_lng: roadData.startPoint_lng,
+                            startPoint_lat: roadData.startPoint_lat,
+                            endPoint_lng: roadData.endPoint_lng,
+                            endPoint_lat: roadData.endPoint_lat,
+                            polyline: polyline
+                        };
+                        mapData.roads.push(road);
+
+                    });
+
+    data.entrances.forEach(entranceData => {
+                var point = new BMap.Point(entranceData.lng, entranceData.lat);
+                var marker = new BMap.Marker(point, {
+                    icon: new BMap.Icon("http://api.map.baidu.com/img/markers.png", new BMap.Size(23, 25), {
+                        imageOffset: new BMap.Size(0, 0)
+                    })
+                });
+                let key = `${parseFloat(entranceData.lng).toFixed(6)},${parseFloat(entranceData.lat).toFixed(6)}`;
+              if (nodeMap.has(key)) {
+                let existingNode = nodeMap.get(key);
+                // 从地图上移除已有节点的 marker
+                map.removeOverlay(existingNode.marker);
+                // 删除节点记录
+                nodeMap.delete(key);
+                // 同时从 mapData.nodes 数组中移除（假设每个节点对象中有 lng 和 lat 字段）
+                mapData.nodes = mapData.nodes.filter(node => {
+                    return !(parseFloat(node.lng).toFixed(6) === parseFloat(entranceData.lng).toFixed(6) &&
+                             parseFloat(node.lat).toFixed(6) === parseFloat(entranceData.lat).toFixed(6));
+                   });
+                }
+                marker.id = entranceData.id;
+                marker.myType = 'Entrance';
+                map.addOverlay(marker);
+                var Entrance = {
+                    id: entranceData.id,
+                    name: entranceData.name,
+                    lng: entranceData.lng,
+                    lat: entranceData.lat,
+                    marker: marker,
+                    desc: entranceData.desc
+                };
+                 marker.isBouncing = false;
+
+                mapData.Entrances.push(Entrance);
+            });
+            // 加载终点信息
+            data.ends.forEach(endData => {
+                var point = new BMap.Point(endData.lng, endData.lat);
+                var marker = new BMap.Marker(point, {
+                    icon: new BMap.Icon("http://api.map.baidu.com/img/markers.png", new BMap.Size(23, 25), {
+                        imageOffset: new BMap.Size(0, -20)
+                    })
+                });
+                 let key = `${parseFloat(endData.lng).toFixed(6)},${parseFloat(endData.lat).toFixed(6)}`;
+              if (nodeMap.has(key)) {
+                let existingNode = nodeMap.get(key);
+                // 从地图上移除已有节点的 marker
+                map.removeOverlay(existingNode.marker);
+                // 删除节点记录
+                nodeMap.delete(key);
+                // 同时从 mapData.nodes 数组中移除（假设每个节点对象中有 lng 和 lat 字段）
+                mapData.nodes = mapData.nodes.filter(node => {
+                    return !(parseFloat(node.lng).toFixed(6) === parseFloat(endData.lng).toFixed(6) &&
+                             parseFloat(node.lat).toFixed(6) === parseFloat(endData.lat).toFixed(6));
+                   });
+                }
+                marker.id = endData.id;
+                marker.myType = 'End';
+                map.addOverlay(marker);
+                var End = {
+                    id: endData.id,
+                    name: endData.name,
+                    lng: endData.lng,
+                    lat: endData.lat,
+                    marker: marker,
+                    desc: endData.desc
+                };
+                  marker.isBouncing = false;
+
+                mapData.Ends.push(End);
+            });
+                })
+                .catch(error => {
+                    console.error("加载地图数据失败:", error);
+                    alert("加载地图数据失败，请检查网络或服务器状态！");
+                });
+        });
+    function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+function submitAppointment() {
+        // 获取输入框的值
+        var appointmentTime = document.getElementById('appointment-time').value;
+        var carPlate = document.getElementById('car-plate').value;
+        var carType = document.getElementById('car-type').value;
+
+        // 检查输入框是否为空
+        if (appointmentTime && carPlate && carType) {
+            alert('预约成功');
+        } else {
+            alert('请填写所有字段');
+        }
+    }
+    </script>
+
+
+</body>
+</html>

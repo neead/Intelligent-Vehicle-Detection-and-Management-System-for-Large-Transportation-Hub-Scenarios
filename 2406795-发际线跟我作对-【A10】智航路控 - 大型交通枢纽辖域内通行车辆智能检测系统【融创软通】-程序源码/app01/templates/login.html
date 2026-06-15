@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+{% load static%}
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智航路控</title>
+    <link rel="stylesheet" href="{% static 'css/login.css'%}">
+</head>
+<body>
+    <div class="container">
+        <div class="login-box">
+            <!-- 修改后的标题位置 -->
+            <div class="login-header">
+                <h2>智航路控</h2>
+            </div>
+
+            <form action="#" method="post">
+                {% csrf_token %}
+                <!-- 原有表单内容保持不变 -->
+                <div class="input-group">
+                    <label for="username-or-email">用户名 / 邮箱</label>
+                    <input type="text" id="username-or-email" name="username" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" required>
+                </div>
+
+                <!-- 保留记住我 -->
+                <div class="login-options">
+                    <label class="remember-me">
+                        <input type="checkbox"> 记住登录
+                    </label>
+                </div>
+
+                <button type="submit" class="login-btn">登录</button>
+
+                <div class="footer-links">
+                    <a href="{% url 'forgot_password' %}" class="forgot-password">忘记密码?</a>
+                    <a href="{% url 'register' %}" class="register">没有账号? 注册</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

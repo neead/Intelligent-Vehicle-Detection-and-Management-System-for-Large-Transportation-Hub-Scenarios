@@ -1,0 +1,20 @@
+<!-- video_app/templates/video_app/upload.html -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>视频上传</title>
+</head>
+<body>
+    <h1>上传监控视频</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label>视频标题: <input type="text" name="title" required></label><br><br>
+        <label>选择视频: <input type="file" name="video_file" accept="video/*" required></label><br><br>
+        <button type="submit">上传视频</button>
+    </form>
+    {% if message %}
+      <p style="color:green;">{{ message }}</p>
+    {% endif %}
+</body>
+</html>
